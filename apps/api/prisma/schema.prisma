@@ -1,0 +1,740 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Locale {
+  ar
+  en
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum AvailabilityPreference {
+  AVAILABLE
+  AWAY
+  OFFLINE
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProjectKind {
+  PROJECT
+  PREVIOUS_WORK
+}
+
+enum MediaStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ContactStatus {
+  NEW
+  READ
+  ARCHIVED
+}
+
+enum ConversationState {
+  OPEN
+  CLOSED
+}
+
+enum MessageAuthorType {
+  VISITOR
+  STAFF
+  SYSTEM
+}
+
+enum PresencePolicy {
+  CONNECTION_ONLY
+  BUSINESS_HOURS
+}
+
+model User {
+  id                     String                 @id @default(uuid()) @db.Uuid
+  email                  String                 @unique
+  displayName            String
+  passwordHash           String
+  status                 UserStatus             @default(ACTIVE)
+  availabilityPreference AvailabilityPreference @default(AVAILABLE)
+  mfaEnabled             Boolean                @default(false)
+  revision               Int                    @default(1)
+  createdAt              DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime               @updatedAt @db.Timestamptz(6)
+  sessions               Session[]
+  roles                  UserRole[]
+  auditLogs              AuditLog[]
+  passwordResets         PasswordReset[]
+  mfaSecret              MfaSecret?
+  recoveryCodes          RecoveryCode[]
+  assignedConversations  Conversation[]         @relation("AssignedConversations")
+  chatMessages           ChatMessage[]
+  createdMedia           MediaAsset[]           @relation("MediaCreator")
+  handledContacts        ContactMessage[]       @relation("ContactHandler")
+
+  @@index([status])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  name        String
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id    String           @id @default(uuid()) @db.Uuid
+  key   String           @unique
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Session {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  tokenHash     String    @unique
+  csrfTokenHash String
+  expiresAt     DateTime  @db.Timestamptz(6)
+  idleExpiresAt DateTime  @db.Timestamptz(6)
+  revokedAt     DateTime? @db.Timestamptz(6)
+  lastSeenAt    DateTime  @default(now()) @db.Timestamptz(6)
+  userAgent     String?
+  ip            String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model MfaSecret {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @unique @db.Uuid
+  secretEnc String
+  enabledAt DateTime? @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Page {
+  id           String            @id @default(uuid()) @db.Uuid
+  key          String            @unique
+  revision     Int               @default(1)
+  archivedAt   DateTime?         @db.Timestamptz(6)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(6)
+  translations PageTranslation[]
+}
+
+model PageTranslation {
+  id                      String            @id @default(uuid()) @db.Uuid
+  pageId                  String            @db.Uuid
+  locale                  Locale
+  slug                    String
+  title                   String
+  body                    String
+  seoTitle                String?
+  seoDescription          String?
+  status                  PublicationStatus @default(DRAFT)
+  publishedSlug           String?
+  publishedTitle          String?
+  publishedBody           String?
+  publishedSeoTitle       String?
+  publishedSeoDescription String?
+  publishedAt             DateTime?         @db.Timestamptz(6)
+  page                    Page              @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, locale])
+  @@unique([locale, slug])
+  @@index([locale, status])
+}
+
+model HomeSection {
+  id           String                   @id @default(uuid()) @db.Uuid
+  type         String
+  sortOrder    Int                      @default(0)
+  enabled      Boolean                  @default(true)
+  revision     Int                      @default(1)
+  createdAt    DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime                 @updatedAt @db.Timestamptz(6)
+  translations HomeSectionTranslation[]
+
+  @@index([sortOrder])
+}
+
+model HomeSectionTranslation {
+  id               String            @id @default(uuid()) @db.Uuid
+  sectionId        String            @db.Uuid
+  locale           Locale
+  content          Json
+  status           PublicationStatus @default(DRAFT)
+  publishedContent Json?
+  publishedAt      DateTime?         @db.Timestamptz(6)
+  section          HomeSection       @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, locale])
+  @@index([locale, status])
+}
+
+model Category {
+  id           String                @id @default(uuid()) @db.Uuid
+  parentId     String?               @db.Uuid
+  sortOrder    Int                   @default(0)
+  revision     Int                   @default(1)
+  archivedAt   DateTime?             @db.Timestamptz(6)
+  createdAt    DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(6)
+  parent       Category?             @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Category[]            @relation("CategoryTree")
+  translations CategoryTranslation[]
+  products     Product[]
+
+  @@index([parentId, sortOrder])
+}
+
+model CategoryTranslation {
+  id                      String            @id @default(uuid()) @db.Uuid
+  categoryId              String            @db.Uuid
+  locale                  Locale
+  slug                    String
+  name                    String
+  description             String?
+  seoTitle                String?
+  seoDescription          String?
+  status                  PublicationStatus @default(DRAFT)
+  publishedSlug           String?
+  publishedName           String?
+  publishedDescription    String?
+  publishedSeoTitle       String?
+  publishedSeoDescription String?
+  publishedAt             DateTime?         @db.Timestamptz(6)
+  category                Category          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, locale])
+  @@unique([locale, slug])
+  @@index([locale, status])
+}
+
+model Product {
+  id            String               @id @default(uuid()) @db.Uuid
+  categoryId    String?              @db.Uuid
+  price         Decimal?             @db.Decimal(14, 2)
+  currency      String               @default("EGP") @db.Char(3)
+  showPrice     Boolean              @default(true)
+  featured      Boolean              @default(false)
+  sortOrder     Int                  @default(0)
+  revision      Int                  @default(1)
+  archivedAt    DateTime?            @db.Timestamptz(6)
+  createdAt     DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(6)
+  category      Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  translations  ProductTranslation[]
+  media         ProductMedia[]
+  conversations Conversation[]
+
+  @@index([categoryId, featured, sortOrder])
+  @@index([archivedAt])
+}
+
+model ProductTranslation {
+  id                      String            @id @default(uuid()) @db.Uuid
+  productId               String            @db.Uuid
+  locale                  Locale
+  slug                    String
+  name                    String
+  summary                 String?
+  description             String
+  specs                   Json?
+  seoTitle                String?
+  seoDescription          String?
+  status                  PublicationStatus @default(DRAFT)
+  publishedSlug           String?
+  publishedName           String?
+  publishedSummary        String?
+  publishedDescription    String?
+  publishedSpecs          Json?
+  publishedSeoTitle       String?
+  publishedSeoDescription String?
+  publishedAt             DateTime?         @db.Timestamptz(6)
+  product                 Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locale])
+  @@unique([locale, slug])
+  @@index([locale, status])
+}
+
+model Service {
+  id           String               @id @default(uuid()) @db.Uuid
+  featured     Boolean              @default(false)
+  sortOrder    Int                  @default(0)
+  revision     Int                  @default(1)
+  archivedAt   DateTime?            @db.Timestamptz(6)
+  createdAt    DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime             @updatedAt @db.Timestamptz(6)
+  translations ServiceTranslation[]
+  media        ServiceMedia[]
+
+  @@index([featured, sortOrder])
+}
+
+model ServiceTranslation {
+  id                      String            @id @default(uuid()) @db.Uuid
+  serviceId               String            @db.Uuid
+  locale                  Locale
+  slug                    String
+  name                    String
+  summary                 String?
+  body                    String
+  seoTitle                String?
+  seoDescription          String?
+  status                  PublicationStatus @default(DRAFT)
+  publishedSlug           String?
+  publishedName           String?
+  publishedSummary        String?
+  publishedBody           String?
+  publishedSeoTitle       String?
+  publishedSeoDescription String?
+  publishedAt             DateTime?         @db.Timestamptz(6)
+  service                 Service           @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, locale])
+  @@unique([locale, slug])
+  @@index([locale, status])
+}
+
+model Project {
+  id           String               @id @default(uuid()) @db.Uuid
+  kind         ProjectKind
+  featured     Boolean              @default(false)
+  sortOrder    Int                  @default(0)
+  year         Int?
+  location     String?
+  revision     Int                  @default(1)
+  archivedAt   DateTime?            @db.Timestamptz(6)
+  createdAt    DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime             @updatedAt @db.Timestamptz(6)
+  translations ProjectTranslation[]
+  media        ProjectMedia[]
+
+  @@index([kind, featured, sortOrder])
+}
+
+model ProjectTranslation {
+  id                      String            @id @default(uuid()) @db.Uuid
+  projectId               String            @db.Uuid
+  locale                  Locale
+  slug                    String
+  title                   String
+  summary                 String?
+  body                    String
+  seoTitle                String?
+  seoDescription          String?
+  status                  PublicationStatus @default(DRAFT)
+  publishedSlug           String?
+  publishedTitle          String?
+  publishedSummary        String?
+  publishedBody           String?
+  publishedSeoTitle       String?
+  publishedSeoDescription String?
+  publishedAt             DateTime?         @db.Timestamptz(6)
+  project                 Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, locale])
+  @@unique([locale, slug])
+  @@index([locale, status])
+}
+
+model Album {
+  id           String             @id @default(uuid()) @db.Uuid
+  coverMediaId String?            @db.Uuid
+  sortOrder    Int                @default(0)
+  revision     Int                @default(1)
+  archivedAt   DateTime?          @db.Timestamptz(6)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(6)
+  coverMedia   MediaAsset?        @relation("AlbumCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  translations AlbumTranslation[]
+  media        AlbumMedia[]
+
+  @@index([sortOrder])
+}
+
+model AlbumTranslation {
+  id                      String            @id @default(uuid()) @db.Uuid
+  albumId                 String            @db.Uuid
+  locale                  Locale
+  slug                    String
+  title                   String
+  description             String?
+  seoTitle                String?
+  seoDescription          String?
+  status                  PublicationStatus @default(DRAFT)
+  publishedSlug           String?
+  publishedTitle          String?
+  publishedDescription    String?
+  publishedSeoTitle       String?
+  publishedSeoDescription String?
+  publishedAt             DateTime?         @db.Timestamptz(6)
+  album                   Album             @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@unique([albumId, locale])
+  @@unique([locale, slug])
+  @@index([locale, status])
+}
+
+model MediaAsset {
+  id              String             @id @default(uuid()) @db.Uuid
+  storageKey      String             @unique
+  mimeType        String
+  sizeBytes       Int
+  width           Int?
+  height          Int?
+  status          MediaStatus        @default(PROCESSING)
+  failureReason   String?
+  createdById     String?            @db.Uuid
+  createdAt       DateTime           @default(now()) @db.Timestamptz(6)
+  createdBy       User?              @relation("MediaCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  translations    MediaTranslation[]
+  productMedia    ProductMedia[]
+  serviceMedia    ServiceMedia[]
+  projectMedia    ProjectMedia[]
+  albumMedia      AlbumMedia[]
+  albumCovers     Album[]            @relation("AlbumCover")
+  companyLogos    CompanySettings[]  @relation("CompanyLogo")
+
+  @@index([status, createdAt])
+}
+
+model MediaTranslation {
+  id      String     @id @default(uuid()) @db.Uuid
+  mediaId String     @db.Uuid
+  locale  Locale
+  alt     String     @default("")
+  caption String     @default("")
+  media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaId, locale])
+}
+
+model ProductMedia {
+  id        String     @id @default(uuid()) @db.Uuid
+  productId String     @db.Uuid
+  mediaId   String     @db.Uuid
+  sortOrder Int        @default(0)
+  isPrimary Boolean    @default(false)
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media     MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([productId, mediaId])
+  @@index([productId, sortOrder])
+}
+
+model ServiceMedia {
+  id        String     @id @default(uuid()) @db.Uuid
+  serviceId String     @db.Uuid
+  mediaId   String     @db.Uuid
+  sortOrder Int        @default(0)
+  isPrimary Boolean    @default(false)
+  service   Service    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  media     MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceId, mediaId])
+  @@index([serviceId, sortOrder])
+}
+
+model ProjectMedia {
+  id        String     @id @default(uuid()) @db.Uuid
+  projectId String     @db.Uuid
+  mediaId   String     @db.Uuid
+  sortOrder Int        @default(0)
+  isPrimary Boolean    @default(false)
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  media     MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, mediaId])
+  @@index([projectId, sortOrder])
+}
+
+model AlbumMedia {
+  id        String     @id @default(uuid()) @db.Uuid
+  albumId   String     @db.Uuid
+  mediaId   String     @db.Uuid
+  sortOrder Int        @default(0)
+  album     Album      @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  media     MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([albumId, mediaId])
+  @@index([albumId, sortOrder])
+}
+
+model CompanySettings {
+  id                  String                         @id @default("default")
+  defaultCurrency     String                         @default("EGP") @db.Char(3)
+  timezone            String                         @default("Africa/Cairo")
+  leaveMessageEnabled Boolean                        @default(true)
+  presencePolicy      PresencePolicy                 @default(CONNECTION_ONLY)
+  logoMediaId         String?                        @db.Uuid
+  mapUrl              String?
+  revision            Int                            @default(1)
+  updatedAt           DateTime                       @updatedAt @db.Timestamptz(6)
+  logoMedia           MediaAsset?                    @relation("CompanyLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  translations        CompanySettingsTranslation[]
+  channels            ContactChannel[]
+  socialLinks         SocialLink[]
+  hours               BusinessHour[]
+}
+
+model CompanySettingsTranslation {
+  id             String          @id @default(uuid()) @db.Uuid
+  settingsId     String
+  locale         Locale
+  companyName    String
+  greeting       String          @default("")
+  offlineMessage String          @default("")
+  footerNote     String          @default("")
+  settings       CompanySettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+
+  @@unique([settingsId, locale])
+}
+
+model ContactChannel {
+  id         String          @id @default(uuid()) @db.Uuid
+  settingsId String
+  kind       String
+  value      String
+  enabled    Boolean         @default(true)
+  sortOrder  Int             @default(0)
+  settings   CompanySettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+
+  @@index([settingsId, sortOrder])
+}
+
+model SocialLink {
+  id         String          @id @default(uuid()) @db.Uuid
+  settingsId String
+  network    String
+  url        String
+  enabled    Boolean         @default(true)
+  sortOrder  Int             @default(0)
+  settings   CompanySettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+
+  @@index([settingsId, sortOrder])
+}
+
+model BusinessHour {
+  id          String          @id @default(uuid()) @db.Uuid
+  settingsId  String
+  weekday     Int
+  startMinute Int?
+  endMinute   Int?
+  closed      Boolean         @default(false)
+  sortOrder   Int             @default(0)
+  settings    CompanySettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+
+  @@index([settingsId, weekday, sortOrder])
+}
+
+model SeoRedirect {
+  id         String   @id @default(uuid()) @db.Uuid
+  locale     Locale
+  oldPath    String
+  newPath    String
+  statusCode Int      @default(301)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([locale, oldPath])
+}
+
+model ContactMessage {
+  id            String        @id @default(uuid()) @db.Uuid
+  name          String
+  contactMethod String
+  subject       String
+  body          String
+  locale        Locale
+  status        ContactStatus @default(NEW)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
+  handledById   String?       @db.Uuid
+  handledAt     DateTime?     @db.Timestamptz(6)
+  ipHash        String?
+  handledBy     User?         @relation("ContactHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model VisitorSession {
+  id            String         @id @default(uuid()) @db.Uuid
+  tokenHash     String         @unique
+  expiresAt     DateTime       @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+  userAgent     String?
+  conversations Conversation[]
+
+  @@index([expiresAt])
+}
+
+model Conversation {
+  id               String            @id @default(uuid()) @db.Uuid
+  visitorSessionId String            @db.Uuid
+  state            ConversationState @default(OPEN)
+  assignedUserId   String?           @db.Uuid
+  sourceUrl        String?
+  productId        String?           @db.Uuid
+  locale           Locale
+  lastMessageAt    DateTime?         @db.Timestamptz(6)
+  nextSequence     Int               @default(0)
+  createdAt        DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(6)
+  visitorSession   VisitorSession    @relation(fields: [visitorSessionId], references: [id], onDelete: Cascade)
+  assignedUser     User?             @relation("AssignedConversations", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  product          Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+  messages         ChatMessage[]
+  reads            ConversationRead[]
+
+  @@index([state, lastMessageAt])
+  @@index([assignedUserId])
+  @@index([visitorSessionId])
+}
+
+model ChatMessage {
+  id              String            @id @default(uuid()) @db.Uuid
+  conversationId  String            @db.Uuid
+  authorType      MessageAuthorType
+  authorKey       String
+  staffId         String?           @db.Uuid
+  body            String
+  clientMessageId String
+  sequence        Int
+  createdAt       DateTime          @default(now()) @db.Timestamptz(6)
+  conversation    Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  staff           User?             @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@unique([conversationId, authorKey, clientMessageId])
+  @@unique([conversationId, sequence])
+  @@index([conversationId, sequence])
+}
+
+model ConversationRead {
+  id               String       @id @default(uuid()) @db.Uuid
+  conversationId   String       @db.Uuid
+  participantKey   String
+  lastReadSequence Int          @default(0)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(6)
+  conversation     Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, participantKey])
+}
+
+model QuickReply {
+  id           String                  @id @default(uuid()) @db.Uuid
+  enabled      Boolean                 @default(true)
+  sortOrder    Int                     @default(0)
+  createdAt    DateTime                @default(now()) @db.Timestamptz(6)
+  translations QuickReplyTranslation[]
+
+  @@index([enabled, sortOrder])
+}
+
+model QuickReplyTranslation {
+  id      String     @id @default(uuid()) @db.Uuid
+  replyId String     @db.Uuid
+  locale  Locale
+  label   String
+  body    String
+  reply   QuickReply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+
+  @@unique([replyId, locale])
+}
+
+model NavItem {
+  id        String    @id @default(uuid()) @db.Uuid
+  parentId  String?   @db.Uuid
+  href      String
+  sortOrder Int       @default(0)
+  enabled   Boolean   @default(true)
+  labelAr   String
+  labelEn   String
+  parent    NavItem?  @relation("NavChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children  NavItem[] @relation("NavChildren")
+
+  @@index([parentId, sortOrder])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  availableAt DateTime  @default(now()) @db.Timestamptz(6)
+  processedAt DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([processedAt, availableAt])
+}

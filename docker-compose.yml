@@ -1,0 +1,122 @@
+services:
+  postgres:
+    image: postgres:17.6
+    environment:
+      POSTGRES_USER: alsakr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: alsakr
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alsakr -d alsakr"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    working_dir: /app/apps/api
+    entrypoint: ["node", "/app/apps/api/node_modules/prisma/build/index.js"]
+    command: ["migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://alsakr:${POSTGRES_PASSWORD}@postgres:5432/alsakr?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    environment: &app-env
+      APP_ENV: production
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL}
+      API_INTERNAL_URL: http://api:3001
+      WEB_INTERNAL_URL: http://web:3000
+      API_PORT: 3001
+      DATABASE_URL: postgresql://alsakr:${POSTGRES_PASSWORD}@postgres:5432/alsakr?schema=public
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      CSRF_SECRET: ${CSRF_SECRET:?set CSRF_SECRET}
+      INTERNAL_REVALIDATE_SECRET: ${INTERNAL_REVALIDATE_SECRET:?set INTERNAL_REVALIDATE_SECRET}
+      MEDIA_ROOT: /data/media
+      COMPANY_TIMEZONE: ${COMPANY_TIMEZONE:-Africa/Cairo}
+      DEFAULT_CURRENCY: ${DEFAULT_CURRENCY:-EGP}
+      COOKIE_SECURE: "true"
+      MFA_REQUIRED_FOR_PRIVILEGED: ${MFA_REQUIRED_FOR_PRIVILEGED:-false}
+    volumes:
+      - media:/data/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3001/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    command: ["node", "apps/api/dist/worker.js"]
+    environment: *app-env
+    volumes:
+      - media:/data/media
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.web
+    environment:
+      APP_ENV: production
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL}
+      API_INTERNAL_URL: http://api:3001
+      WEB_INTERNAL_URL: http://web:3000
+      INTERNAL_REVALIDATE_SECRET: ${INTERNAL_REVALIDATE_SECRET:?set INTERNAL_REVALIDATE_SECRET}
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.28.0-alpine
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - media:/var/www/media:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  media:

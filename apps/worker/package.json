@@ -1,0 +1,13 @@
+{
+  "name": "@alsakr/worker",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter @alsakr/api dev:worker",
+    "build": "pnpm --filter @alsakr/api build",
+    "start": "pnpm --filter @alsakr/api start:worker",
+    "lint": "pnpm --filter @alsakr/api lint",
+    "typecheck": "pnpm --filter @alsakr/api typecheck",
+    "test": "pnpm --filter @alsakr/api test"
+  }
+}

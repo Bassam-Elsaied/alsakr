@@ -1,0 +1,46 @@
+const ART: Record<string, string> = {
+  networking: 'photo-cat-switches',
+  switches: 'photo-cat-switches',
+  wifi: 'photo-cat-wifi',
+  routers: 'photo-cat-routers',
+  'mesh-wifi': 'photo-cat-wifi',
+  transceivers: 'photo-cat-switches',
+  'network-adapters': 'photo-cat-switches',
+  'poe-injectors': 'photo-cat-switches',
+  'structured-cabling': 'photo-cat-cabling',
+  cabling: 'photo-cat-cabling',
+  'patch-cords': 'photo-cat-cabling',
+  'keystone-jacks': 'photo-cat-cabling',
+  'faceplates-boxes': 'photo-cat-cabling',
+  'patch-panels': 'photo-cat-cabling',
+  'tools-testers': 'photo-cat-cabling',
+  'fiber-optic': 'photo-cat-fiber',
+  'fiber-cable': 'photo-cat-fiber',
+  'fiber-patch-cords': 'photo-cat-fiber',
+  'fiber-connectors': 'photo-cat-fiber',
+  'fiber-distribution': 'photo-cat-fiber',
+  security: 'photo-cat-firewalls',
+  firewalls: 'photo-cat-firewalls',
+  'ip-cameras': 'photo-cat-video',
+  'hd-cameras': 'photo-cat-video',
+  'smart-cameras': 'photo-cat-video',
+  recorders: 'photo-cat-video',
+  'access-control': 'photo-cat-video',
+  power: 'photo-cat-power',
+  ups: 'photo-cat-power',
+  'ups-batteries': 'photo-cat-power',
+  'pdu-protection': 'photo-cat-power',
+  'ups-cards': 'photo-cat-power',
+  racks: 'photo-cat-racks',
+  'floor-racks': 'photo-cat-racks',
+  'wall-racks': 'photo-cat-racks',
+  'rack-accessories': 'photo-cat-racks',
+  voice: 'photo-cat-voip',
+  'pa-sound': 'photo-cat-voip',
+};
+
+export function categoryArt(href: string) {
+  const slug = new URLSearchParams(href.split('?')[1] ?? '').get('category');
+  const key = slug ? ART[slug] : undefined;
+  return key ? `/media/${key}/w480.webp` : null;
+}

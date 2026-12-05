@@ -1,0 +1,5 @@
+# Local-only override. Port 5433 is already used by another Compose project on this machine.
+services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:5434:5432"

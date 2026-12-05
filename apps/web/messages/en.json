@@ -1,0 +1,56 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "products": "Products",
+    "services": "Services",
+    "projects": "Projects",
+    "gallery": "Gallery",
+    "contact": "Contact",
+    "previous": "Previous work",
+    "privacy": "Privacy",
+    "menu": "Menu",
+    "close": "Close",
+    "language": "العربية",
+    "search": "Search products",
+    "call": "Call"
+  },
+  "product": {
+    "details": "Product details",
+    "inquire": "Ask ",
+    "related": "Related products",
+    "price": "Price",
+    "empty": "No results",
+    "search": "Search by name",
+    "category": "Category",
+    "all": "All"
+  },
+  "chat": {
+    "open": "Open chat",
+    "close": "Close",
+    "minimize": "Minimize",
+    "online": "Online",
+    "offline": "Currently offline",
+    "unknown": "Checking connection",
+    "send": "Send",
+    "placeholder": "Write a message",
+    "leave": "Leave a message"
+  },
+  "contact": {
+    "name": "Name",
+    "method": "Contact method",
+    "subject": "Subject",
+    "message": "Message",
+    "submit": "Send",
+    "success": "Message received.",
+    "error": "The message could not be sent."
+  },
+  "admin": {
+    "login": "Staff sign in",
+    "email": "Email",
+    "password": "Password",
+    "overview": "Overview",
+    "save": "Save",
+    "publish": "Publish"
+  }
+}

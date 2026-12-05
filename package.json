@@ -1,0 +1,20 @@
+{
+  "name": "alsakr",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @alsakr/config build && pnpm --filter @alsakr/contracts build && pnpm --parallel --filter @alsakr/api --filter @alsakr/web dev",
+    "dev:worker": "pnpm --filter @alsakr/api dev:worker",
+    "lint": "pnpm --filter @alsakr/config --filter @alsakr/contracts --filter @alsakr/api --filter @alsakr/web lint",
+    "typecheck": "pnpm --filter @alsakr/config build && pnpm --filter @alsakr/contracts build && pnpm --filter @alsakr/config --filter @alsakr/contracts --filter @alsakr/api --filter @alsakr/web typecheck",
+    "test": "pnpm --filter @alsakr/config build && pnpm --filter @alsakr/contracts build && pnpm --filter @alsakr/config --filter @alsakr/contracts --filter @alsakr/api --filter @alsakr/web test",
+    "build": "pnpm --filter @alsakr/config build && pnpm --filter @alsakr/contracts build && pnpm --filter @alsakr/api build && pnpm --filter @alsakr/web build",
+    "db:migrate": "pnpm --filter @alsakr/api db:migrate",
+    "db:seed": "pnpm --filter @alsakr/api db:seed",
+    "admin:bootstrap": "pnpm --filter @alsakr/api admin:bootstrap",
+    "format": "prettier --write ."
+  }
+}
