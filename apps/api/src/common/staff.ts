@@ -57,11 +57,24 @@ export function readCookie(header: string | undefined, name: string): string | u
   return undefined;
 }
 
+function configuredOrigins(base: string): string[] {
+  const normalized = base.replace(/\/$/, '');
+  const origins = new Set([normalized]);
+  try {
+    const url = new URL(normalized);
+    const alternate = url.hostname.startsWith('www.') ? url.hostname.slice(4) : `www.${url.hostname}`;
+    origins.add(`${url.protocol}//${alternate}`);
+  } catch {
+    return [normalized];
+  }
+  return [...origins];
+}
+
 export function allowedOrigin(origin: string | undefined): boolean {
   const current = env();
   if (!origin) return current.APP_ENV !== 'production';
   const normalized = origin.replace(/\/$/, '');
-  const allowed = new Set([current.PUBLIC_BASE_URL.replace(/\/$/, '')]);
+  const allowed = new Set(configuredOrigins(current.PUBLIC_BASE_URL));
   if (current.APP_ENV !== 'production') {
     allowed.add('http://localhost:3000');
     allowed.add('http://127.0.0.1:3000');

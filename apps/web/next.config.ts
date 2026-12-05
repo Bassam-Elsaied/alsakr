@@ -18,8 +18,23 @@ if (existsSync(rootEnv)) {
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const api = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
 
+if (process.env.APP_ENV === 'production') {
+  const base = process.env.PUBLIC_BASE_URL ?? '';
+  let origin: URL;
+  try {
+    origin = new URL(base);
+  } catch {
+    throw new Error('Production builds require PUBLIC_BASE_URL to be an https origin');
+  }
+  const pathName = origin.pathname === '/' ? '' : origin.pathname;
+  if (origin.protocol !== 'https:' || pathName !== '') {
+    throw new Error('Production builds require PUBLIC_BASE_URL to be an https origin');
+  }
+}
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   outputFileTracingRoot: path.join(process.cwd(), '../..'),
   env: {
     NEXT_PUBLIC_REALTIME_ORIGIN:

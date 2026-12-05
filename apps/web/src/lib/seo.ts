@@ -27,5 +27,7 @@ export function localeMeta(locale: 'ar' | 'en', path: string, title: string, des
 }
 
 export function publicOrigin(): string {
-  return process.env.PUBLIC_BASE_URL ?? 'http://localhost:3000';
+  const value = process.env.PUBLIC_BASE_URL?.trim();
+  if (!value) return 'http://localhost:3000';
+  return value.replace(/\/$/, '');
 }

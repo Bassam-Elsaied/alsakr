@@ -50,6 +50,6 @@ Earlier in this session: typecheck passed, lint passed with warnings, and unit t
 
 ## Phase 10 — Coolify files
 
-Status: written, not built or deployed.
+Status: configured for `https://alsakrtech.com`, not deployed.
 
-`docker-compose.yml` publishes the gateway on 8080 only. Nothing has been deployed, pushed, or pointed at DNS.
+`docker-compose.yml` publishes the gateway on 8080 only. The web image build argument and runtime environment use `https://alsakrtech.com`. Nothing has been deployed, pushed, or pointed at DNS.

@@ -2,6 +2,10 @@
 
 These are implementation choices inside the approved scope. They do not add commerce features or change the public information architecture.
 
+## 2026-12-05
+
+- The approved public origin is `https://alsakrtech.com`. Coolify terminates TLS and forwards to the gateway on port 8080. `www.alsakrtech.com` redirects to the apex. Production rejects a non-https `PUBLIC_BASE_URL`. The web image receives that origin as a build argument and as a runtime variable.
+
 ## 2026-12-01
 
 - Default product currency is `EGP`, stored on each product and as the company default. Staff can change either value in the dashboard. The earlier plan note that used ISO code `XXX` is superseded by the approved instruction to use EGP.

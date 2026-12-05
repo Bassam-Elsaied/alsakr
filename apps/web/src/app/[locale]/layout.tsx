@@ -9,17 +9,20 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
+import { publicOrigin } from '@/lib/seo';
 import '../globals.css';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.PUBLIC_BASE_URL ?? 'http://localhost:3000'),
-  title: { default: 'ALSAKR', template: '%s | ALSAKR' },
-  icons: { icon: [{ url: '/brand/favicon.png', type: 'image/png', sizes: '512x512' }] },
-  openGraph: {
-    siteName: 'ALSAKR',
-    images: [{ url: '/brand/og.png', width: 1200, height: 630, alt: 'ALSAKR' }],
-  },
-};
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(publicOrigin()),
+    title: { default: 'ALSAKR', template: '%s | ALSAKR' },
+    icons: { icon: [{ url: '/brand/favicon.png', type: 'image/png', sizes: '512x512' }] },
+    openGraph: {
+      siteName: 'ALSAKR',
+      images: [{ url: '/brand/og.png', width: 1200, height: 630, alt: 'ALSAKR' }],
+    },
+  };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

@@ -2,14 +2,21 @@
 
 This file describes the production Compose layout. It does not deploy anything.
 
-Coolify should build `docker-compose.yml` from the repository and own TLS plus the public domain. The gateway container listens on port 8080 only. Postgres and Redis have no published ports. Do not add host ports 80 or 443, and do not point DNS until that change is explicitly approved.
+The public origin is `https://alsakrtech.com`. Coolify should build `docker-compose.yml` from the repository, terminate TLS, and route that domain to the gateway on port 8080. Postgres and Redis have no published ports. Do not add host ports 80 or 443.
+
+Point DNS at the Coolify host when the application is created:
+
+- `alsakrtech.com` A or AAAA record to the server
+- `www.alsakrtech.com` A, AAAA, or CNAME to the same server
+
+The gateway redirects `www.alsakrtech.com` to `https://alsakrtech.com`. Attach `alsakrtech.com` to the gateway service in Coolify. `www` can use the same service; the redirect keeps cookies on the apex host.
 
 ## Required environment
 
-Set these in Coolify, not in Git:
+Set these in Coolify, not in Git. `PUBLIC_BASE_URL` is also a web image build argument, so it must be present before the image is built, not only after the containers start. A copy-ready list without secrets is in `infra/production.env.example`.
 
 - `POSTGRES_PASSWORD`
-- `PUBLIC_BASE_URL` (https://alsakrtech.com when the domain is approved)
+- `PUBLIC_BASE_URL=https://alsakrtech.com`
 - `SESSION_SECRET`
 - `CSRF_SECRET`
 - `INTERNAL_REVALIDATE_SECRET`
@@ -18,7 +25,11 @@ Set these in Coolify, not in Git:
 - `COOKIE_SECURE=true` is fixed by the Compose file for production
 - optional Turnstile and SMTP values
 
-`APP_ENV=production` is set by Compose. Leave `NEXT_PUBLIC_REALTIME_ORIGIN` empty so the browser uses the public origin and Nginx upgrades `/socket.io/`.
+`APP_ENV=production` is set by Compose. Leave `NEXT_PUBLIC_REALTIME_ORIGIN` empty so the browser uses the public origin and Nginx upgrades `/socket.io/`. Production startup rejects a `PUBLIC_BASE_URL` that is not an `https` origin. Generate each secret with:
+
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
 
 ## What persists
 

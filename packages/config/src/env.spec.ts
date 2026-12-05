@@ -23,8 +23,46 @@ describe('loadEnv', () => {
   });
 
   it('rejects insecure production cookies', () => {
-    expect(() => loadEnv({ ...base, APP_ENV: 'production', COOKIE_SECURE: 'false' })).toThrow(
-      /COOKIE_SECURE/,
-    );
+    expect(() =>
+      loadEnv({
+        ...base,
+        APP_ENV: 'production',
+        PUBLIC_BASE_URL: 'https://alsakrtech.com',
+        COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('rejects a non-https public origin in production', () => {
+    expect(() =>
+      loadEnv({
+        ...base,
+        APP_ENV: 'production',
+        PUBLIC_BASE_URL: 'http://alsakrtech.com',
+        COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/PUBLIC_BASE_URL/);
+  });
+
+  it('rejects a production origin that includes a path', () => {
+    expect(() =>
+      loadEnv({
+        ...base,
+        APP_ENV: 'production',
+        PUBLIC_BASE_URL: 'https://alsakrtech.com/ar',
+        COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/PUBLIC_BASE_URL/);
+  });
+
+  it('accepts the production site origin', () => {
+    const env = loadEnv({
+      ...base,
+      APP_ENV: 'production',
+      PUBLIC_BASE_URL: 'https://alsakrtech.com',
+      COOKIE_SECURE: 'true',
+    });
+    expect(env.PUBLIC_BASE_URL).toBe('https://alsakrtech.com');
+    expect(env.COOKIE_SECURE).toBe(true);
   });
 });

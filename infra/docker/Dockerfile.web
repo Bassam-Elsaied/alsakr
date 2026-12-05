@@ -13,9 +13,14 @@ COPY packages/contracts/package.json packages/contracts/
 COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile
 COPY . .
+ARG PUBLIC_BASE_URL=https://alsakrtech.com
 ENV APP_ENV=production \
   NEXT_PUBLIC_REALTIME_ORIGIN= \
-  PUBLIC_BASE_URL=http://localhost:8080
+  PUBLIC_BASE_URL=${PUBLIC_BASE_URL}
+RUN case "$PUBLIC_BASE_URL" in \
+      https://*) ;; \
+      *) echo "PUBLIC_BASE_URL must start with https://"; exit 1 ;; \
+    esac
 RUN pnpm --filter @alsakr/contracts build && pnpm --filter @alsakr/web build
 
 FROM node:24.23.0-bookworm-slim AS runtime
@@ -24,9 +29,13 @@ RUN useradd --system --uid 10001 --create-home alsakr
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
-USER alsakr
+ARG PUBLIC_BASE_URL=https://alsakrtech.com
 ENV NODE_ENV=production \
   PORT=3000 \
-  HOSTNAME=0.0.0.0
+  HOSTNAME=0.0.0.0 \
+  APP_ENV=production \
+  NEXT_PUBLIC_REALTIME_ORIGIN= \
+  PUBLIC_BASE_URL=${PUBLIC_BASE_URL}
+USER alsakr
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

@@ -74,8 +74,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     throw new Error('Invalid environment: COMPANY_TIMEZONE');
   }
 
-  if (parsed.data.APP_ENV === 'production' && !parsed.data.COOKIE_SECURE) {
-    throw new Error('COOKIE_SECURE must be true when APP_ENV is production');
+  if (parsed.data.APP_ENV === 'production') {
+    assertProductionOrigin(parsed.data.PUBLIC_BASE_URL);
+    if (!parsed.data.COOKIE_SECURE) {
+      throw new Error('COOKIE_SECURE must be true when APP_ENV is production');
+    }
   }
 
   const smtpValues = [
@@ -96,6 +99,30 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
 
   return parsed.data;
+}
+
+function assertProductionOrigin(value: string): void {
+  let origin: URL;
+  try {
+    origin = new URL(value);
+  } catch {
+    throw new Error('PUBLIC_BASE_URL must be an https origin when APP_ENV is production');
+  }
+  const path = origin.pathname === '/' ? '' : origin.pathname;
+  const host = origin.hostname.replace(/^\[|\]$/g, '');
+  if (
+    origin.protocol !== 'https:' ||
+    origin.username !== '' ||
+    origin.password !== '' ||
+    origin.search !== '' ||
+    origin.hash !== '' ||
+    path !== '' ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1'
+  ) {
+    throw new Error('PUBLIC_BASE_URL must be an https origin when APP_ENV is production');
+  }
 }
 
 export function smtpConfigured(env: AppEnv): boolean {
