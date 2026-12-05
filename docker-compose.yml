@@ -40,6 +40,23 @@ services:
         condition: service_healthy
     restart: "no"
 
+  content:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    command: ["/provision.sh"]
+    environment:
+      DATABASE_URL: postgresql://alsakr:${POSTGRES_PASSWORD}@postgres:5432/alsakr?schema=public
+      MEDIA_ROOT: /data/media
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?set BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?set BOOTSTRAP_ADMIN_PASSWORD}
+    volumes:
+      - media:/data/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
   api:
     build:
       context: .
@@ -63,7 +80,7 @@ services:
     volumes:
       - media:/data/media
     depends_on:
-      migrate:
+      content:
         condition: service_completed_successfully
       redis:
         condition: service_healthy

@@ -27,7 +27,8 @@ RUN apt-get update \
   && useradd --system --uid 10001 --create-home alsakr
 COPY --from=build /app /app
 COPY infra/docker/api-entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY infra/docker/provision.sh /provision.sh
+RUN chmod +x /entrypoint.sh /provision.sh
 ENV NODE_ENV=production
 EXPOSE 3001
 ENTRYPOINT ["/entrypoint.sh"]

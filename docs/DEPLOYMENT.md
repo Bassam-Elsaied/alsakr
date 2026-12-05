@@ -27,6 +27,8 @@ Set these in Coolify, not in Git. `PUBLIC_BASE_URL` is also a web image build ar
 
 - `POSTGRES_PASSWORD`
 - `PUBLIC_BASE_URL=https://alsakrtech.com`
+- `BOOTSTRAP_ADMIN_EMAIL`
+- `BOOTSTRAP_ADMIN_PASSWORD` of at least 12 characters
 - `SESSION_SECRET`
 - `CSRF_SECRET`
 - `INTERNAL_REVALIDATE_SECRET`
@@ -43,7 +45,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 ## What persists
 
-Named volumes `pgdata`, `redisdata`, and `media` must survive redeploys. Do not remove them during a normal release. The `migrate` service runs `prisma migrate deploy` once and the API starts only after it succeeds.
+Named volumes `pgdata`, `redisdata`, and `media` must survive redeploys. Do not remove them during a normal release. The `migrate` service runs `prisma migrate deploy`, then the `content` service loads the same catalog seed used in development and creates the owner. The API starts only after that service exits successfully. A later deploy leaves the catalog and the owner in place.
 
 ## Health
 
@@ -51,4 +53,4 @@ Named volumes `pgdata`, `redisdata`, and `media` must survive redeploys. Do not 
 - API readiness: `/health/ready`
 - Public site: gateway port 8080
 
-After the first boot, run the staff bootstrap inside the API container with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` set only for that command. The command refuses to replace an existing user.
+The owner signs in at `/ar/admin/login`. `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are used only by the one-shot `content` service. The service refuses to replace an existing user.
