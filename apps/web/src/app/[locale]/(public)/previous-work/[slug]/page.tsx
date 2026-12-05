@@ -22,6 +22,7 @@ export default async function PreviousWorkDetail({ params }: { params: Promise<{
   const ar = safeLocale === 'ar';
   const work = await apiGet<Work>(`/public/previous-work/${slug}?locale=${safeLocale}`);
   if (!work?.title) notFound();
+  const title = work.title;
   const list = await apiGet<{ items: ProjectListItem[] }>(`/public/previous-work?locale=${safeLocale}&pageSize=100`);
   const related = (list?.items ?? [])
     .map((item, index) => ({ item, index }))
@@ -44,18 +45,18 @@ export default async function PreviousWorkDetail({ params }: { params: Promise<{
             <span aria-hidden="true">/</span>
             <a href={`/${safeLocale}/previous-work`}>{ar ? 'أعمال سابقة' : 'Previous work'}</a>
             <span aria-hidden="true">/</span>
-            <span>{work.title}</span>
+            <span>{title}</span>
           </nav>
           <div className="media-frame">
-            {images[0] ? <img src={images[0].url} alt={workImageAlt(images[0].alt, work.title)} /> : <ImageOff className="icon icon-lg" aria-hidden="true" />}
+            {images[0] ? <img src={images[0].url} alt={workImageAlt(images[0].alt, title)} /> : <ImageOff className="icon icon-lg" aria-hidden="true" />}
           </div>
           {images.slice(1).map((image) => (
-            <img key={image.url} className="media-frame" src={image.url} alt={workImageAlt(image.alt, work.title)} />
+            <img key={image.url} className="media-frame" src={image.url} alt={workImageAlt(image.alt, title)} />
           ))}
         </div>
         <div>
           <p className="section-kicker">{ar ? 'عمل سابق' : 'Previous work'}</p>
-          <h1 className="display" style={{ fontSize: 'clamp(2rem, 3vw, 2.8rem)' }}>{work.title}</h1>
+          <h1 className="display" style={{ fontSize: 'clamp(2rem, 3vw, 2.8rem)' }}>{title}</h1>
           {facts.length ? (
             <dl className="detail-facts">
               {facts.map((fact) => (

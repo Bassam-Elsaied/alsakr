@@ -253,7 +253,7 @@ export function HomeDesk({ locale }: { locale: Locale }) {
   const [shopCategories, setShopCategories] = useState<ShopCategory[]>([]);
   const [categoriesReady, setCategoriesReady] = useState(false);
   const [saved, setSaved] = useState<Record<string, string>>({});
-  const [catalog, setCatalog] = useState<{ id: string; name: string; image: string }[]>([]);
+  const [catalog, setCatalog] = useState<PickItem[]>([]);
   const [serviceCatalog, setServiceCatalog] = useState<PickItem[]>([]);
   const [projectCatalog, setProjectCatalog] = useState<PickItem[]>([]);
   const [albumCatalog, setAlbumCatalog] = useState<PickItem[]>([]);

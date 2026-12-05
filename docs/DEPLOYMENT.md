@@ -2,7 +2,17 @@
 
 This file describes the production Compose layout. It does not deploy anything.
 
-The public origin is `https://alsakrtech.com`. Coolify should build `docker-compose.yml` from the repository, terminate TLS, and route that domain to the gateway on port 8080. Postgres and Redis have no published ports. Do not add host ports 80 or 443.
+The public origin is `https://alsakrtech.com`. Coolify must use the Docker Compose build strategy. There is no root `Dockerfile`. The API image is `infra/docker/Dockerfile.api`, the web image is `infra/docker/Dockerfile.web`, and Compose builds both.
+
+In the Coolify application, set:
+
+- Build strategy: Compose
+- Base Directory: `/`
+- Docker Compose Location: `/docker-compose.yml`
+
+A Dockerfile build looks for `/Dockerfile` and fails with `open Dockerfile: no such file or directory`. Coolify's default Compose path is `/docker-compose.yaml`; this repository uses `/docker-compose.yml`, so that field has to be changed.
+
+Coolify terminates TLS and routes the domain to the gateway on container port 8080. On the `gateway` service set the domain to `https://alsakrtech.com:8080`. Postgres and Redis have no published ports. Do not add host ports 80 or 443.
 
 Point DNS at the Coolify host when the application is created:
 
