@@ -12,7 +12,7 @@ In the Coolify application, set:
 
 A Dockerfile build looks for `/Dockerfile` and fails with `open Dockerfile: no such file or directory`. Coolify's default Compose path is `/docker-compose.yaml`; this repository uses `/docker-compose.yml`, so that field has to be changed.
 
-Coolify terminates TLS and routes the domain to the gateway on container port 8080. On the `gateway` service set the domain to `https://alsakrtech.com:8080`. Postgres and Redis have no published ports. Do not add host ports 80 or 443.
+Coolify terminates TLS and routes the public domain to the gateway's container port 8080. On the `gateway` service set the domain to `https://alsakrtech.com:8080`. The suffix is the port inside the container. Compose does not publish that port on the server, so a redeploy can start the new gateway while the previous container still exists. Postgres, Redis, the API, and the worker also have no host ports.
 
 Point DNS at the Coolify host when the application is created:
 
