@@ -2,7 +2,7 @@
 
 This file describes the production Compose layout. It does not deploy anything.
 
-The public origin is `https://alsakrtech.com`. Coolify must use the Docker Compose build strategy. There is no root `Dockerfile`. The API image is `infra/docker/Dockerfile.api`, the web image is `infra/docker/Dockerfile.web`, and Compose builds both.
+The public origin is `https://alsakrtech.com`. Coolify must use the Docker Compose build strategy. There is no root `Dockerfile`. Compose builds `infra/docker/Dockerfile.api`, `infra/docker/Dockerfile.web`, and `infra/docker/Dockerfile.gateway`. The gateway image includes `infra/nginx/nginx.conf`.
 
 In the Coolify application, set:
 
